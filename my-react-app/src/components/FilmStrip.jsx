@@ -1,25 +1,75 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
+import { useInView, useReducedMotion } from 'framer-motion'
+import { Link } from 'react-router-dom'
 import Frame from './Frame'
+import { projects } from '../data/projects'
 
-export default function FilmStrip({ projects }) {
-  const track = useRef(null)
+const DIRECTIONS = ['reverse', 'forward']
+const SPEEDS = [42, 50]
 
-  const scrollBy = (dir) => {
-    const el = track.current
-    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' })
-  }
+export default function FilmStrip() {
+  const reduce = useReducedMotion()
+  const stageRef = useRef(null)
+  const isInView = useInView(stageRef, { amount: 0.15 })
+  const reels = useMemo(
+    () =>
+      DIRECTIONS.map((direction, index) => ({
+        direction,
+        duration: SPEEDS[index],
+        delay: index * -6,
+      })),
+    [],
+  )
 
   return (
-    <div className="strip-wrap">
-      <div className="strip" ref={track}>
-        {projects.map((p, i) => (
-          <Frame key={p.id} project={p} number={i + 1} />
+    <section id="work" className="film-section" aria-labelledby="work-heading">
+      <div className="film-section-heading">
+        <div>
+          <p className="section-kicker">Portfolio / 10 editable projects</p>
+          <h2 id="work-heading">Video projects<span>.</span></h2>
+        </div>
+        <p className="film-section-note">Replace titles, clients, years, and stills.</p>
+      </div>
+      <div className={`film-stage${isInView ? ' is-active' : ''}`} ref={stageRef}>
+        {reels.map((reel, row) => (
+          <div
+            className={`film-column film-column-${row + 1}`}
+            key={row}
+            role="group"
+            aria-label={`Film reel ${row + 1}`}
+          >
+            <div
+              className={`film-track film-track-${reel.direction}`}
+              style={{
+                animationDuration: `${reel.duration}s`,
+                animationDelay: reduce ? '0s' : `${reel.delay}s`,
+                animationPlayState: reduce || !isInView ? 'paused' : 'running',
+              }}
+            >
+              {[0, 1].map((copy) => (
+                <div
+                  className="film-reel-set"
+                  key={`${row}-${copy}`}
+                  aria-hidden={copy > 0}
+                >
+                  {projects.map((project, index) => (
+                    <Frame
+                      key={`${row}-${copy}-${project.id}`}
+                      project={project}
+                      number={index + 1}
+                      ghost={copy > 0 ? 'true' : undefined}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
-      <div className="strip-controls">
-        <button type="button" onClick={() => scrollBy(-1)} aria-label="Previous frames">Back</button>
-        <button type="button" onClick={() => scrollBy(1)} aria-label="Next frames">Next</button>
-      </div>
-    </div>
+      <p className="film-endnote">
+        <span>endnote.</span>
+        <span>Project enquiries: <Link to="/contact">Contact me ↗</Link></span>
+      </p>
+    </section>
   )
 }
